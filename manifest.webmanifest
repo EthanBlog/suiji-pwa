@@ -1,0 +1,15 @@
+{
+  "name": "碎记 · 随手记自动整理",
+  "short_name": "碎记",
+  "description": "语音、文字、图片随手记录，自动归类，每日每周每月小结。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F7F5EF",
+  "theme_color": "#2E5745",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
