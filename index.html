@@ -16,7 +16,7 @@
 :root{
   --paper:#F7F5EF; --card:#FBFAF6; --ink:#1F2A24; --ink2:#4A574F; --muted:#8A938C;
   --green:#2E5745; --green2:#3F7359; --soft:#E4EDE6; --line:#E2DED2;
-  --todo:#4A6E8A; --bill:#B0832E; --life:#C9773F;
+  --todo:#4A6E8A; --bill:#B0832E; --life:#C9773F; --danger:#B04A3A;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 html,body{margin:0;padding:0;}
@@ -34,7 +34,6 @@ body{
 .page.active{display:block;}
 .serif{font-family:"Songti SC","Noto Serif SC",Georgia,serif;}
 h1.big{font-size:34px;font-weight:700;margin:14px 0 18px;letter-spacing:.01em;}
-h2.sec{font-size:19px;font-weight:700;margin:20px 0 10px;}
 .muted{color:var(--muted);}
 
 .topbar{display:flex;align-items:center;justify-content:space-between;}
@@ -159,9 +158,50 @@ h2.sec{font-size:19px;font-weight:700;margin:20px 0 10px;}
 .toast{
   position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
   background:rgba(31,42,36,.94);color:#fff;font-size:13px;padding:11px 18px;border-radius:999px;
-  opacity:0;pointer-events:none;transition:.25s;max-width:88%;text-align:center;z-index:50;
+  opacity:0;pointer-events:none;transition:.25s;max-width:88%;text-align:center;z-index:80;
 }
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+.sheet-mask{
+  position:fixed;inset:0;z-index:70;background:rgba(20,28,24,.45);
+  opacity:0;pointer-events:none;transition:opacity .25s;
+  display:flex;align-items:flex-end;justify-content:center;
+}
+.sheet-mask.show{opacity:1;pointer-events:auto;}
+.voice-sheet{
+  width:100%;max-width:480px;background:var(--paper);border-radius:26px 26px 0 0;
+  padding:22px 22px calc(24px + env(safe-area-inset-bottom));
+  transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);
+}
+.sheet-mask.show .voice-sheet{transform:translateY(0);}
+.voice-status{text-align:center;font-size:13.5px;font-weight:600;color:var(--green2);min-height:20px;}
+.voice-transcript{
+  min-height:92px;max-height:190px;overflow-y:auto;margin:14px 0 10px;padding:15px 16px;
+  background:var(--card);border:1px solid var(--line);border-radius:16px;font-size:16px;line-height:1.65;
+  word-break:break-word;
+}
+.voice-transcript .interim{color:var(--muted);}
+.voice-transcript .placeholder{color:var(--muted);font-size:14px;}
+.wave{display:flex;gap:4px;justify-content:center;align-items:center;height:32px;margin:4px 0 16px;}
+.wave i{width:4px;height:8px;border-radius:4px;background:var(--green2);opacity:.45;}
+.wave.listening i{animation:wave 1s ease-in-out infinite;}
+.wave.listening i:nth-child(2){animation-delay:.12s;}
+.wave.listening i:nth-child(3){animation-delay:.24s;}
+.wave.listening i:nth-child(4){animation-delay:.36s;}
+.wave.listening i:nth-child(5){animation-delay:.24s;}
+.wave.listening i:nth-child(6){animation-delay:.12s;}
+.wave.listening i:nth-child(7){animation-delay:0s;}
+@keyframes wave{0%,100%{height:8px;}50%{height:28px;}}
+.voice-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.vbtn{border:0;cursor:pointer;font:inherit;}
+.vbtn.ghost{background:none;color:var(--muted);font-size:15px;padding:12px 16px;}
+.vbtn.primary{background:var(--green);color:#fff;font-size:15px;font-weight:600;padding:12px 28px;border-radius:999px;}
+.vbtn.mic{
+  width:64px;height:64px;border-radius:50%;background:var(--green);color:#fff;font-size:25px;
+  box-shadow:0 10px 24px rgba(46,87,69,.35);display:flex;align-items:center;justify-content:center;
+}
+.vbtn.mic.stop{background:var(--danger);box-shadow:0 10px 24px rgba(176,74,58,.35);}
+.voice-hint{text-align:center;font-size:11.5px;color:var(--muted);margin-top:14px;line-height:1.6;}
 </style>
 </head>
 <body>
@@ -180,8 +220,8 @@ h2.sec{font-size:19px;font-weight:700;margin:20px 0 10px;}
         </div>
       </div>
       <div class="quick">
-        <button class="qbtn" data-soon="语音录入将在接入语音识别后开放（M1）"><span class="ic">🎤</span><span>语音</span></button>
-        <button class="qbtn" data-soon="拍照识别将在接入 OCR 后开放（M1）"><span class="ic">📷</span><span>拍照</span></button>
+        <button class="qbtn" id="voiceBtn"><span class="ic">🎤</span><span>语音</span></button>
+        <button class="qbtn" data-soon="拍照识别将在下一版接入（OCR 自动提取金额与文字）"><span class="ic">📷</span><span>拍照</span></button>
         <button class="qbtn" id="focusText"><span class="ic">Tt</span><span>文字</span></button>
         <button class="qbtn" id="quickTodo"><span class="ic">✅</span><span>待办</span></button>
       </div>
@@ -252,7 +292,7 @@ h2.sec{font-size:19px;font-weight:700;margin:20px 0 10px;}
         <div><div class="fl">每日总结</div><div class="fs">打开网页时若已过点，会提示查看</div></div>
         <label class="switch"><input type="checkbox" id="dailyOn"><span class="slider"></span></label>
       </div>
-      <div class="frow" id="dailyTimeRow">
+      <div class="frow">
         <div class="fl">提醒时间</div>
         <input type="time" id="dailyTime" value="21:30">
       </div>
@@ -306,7 +346,7 @@ h2.sec{font-size:19px;font-weight:700;margin:20px 0 10px;}
     <input type="file" id="importFile" accept="application/json,.json" style="display:none;">
     <button class="btn" id="clearBtn" style="color:#B04A3A;">清空全部数据</button>
 
-    <div class="note" style="text-align:center;padding-top:18px;">碎记 PWA · v0.2 · 数据不出本机</div>
+    <div class="note" style="text-align:center;padding-top:18px;">碎记 PWA · v0.3 语音录入 · 数据不出本机</div>
   </section>
 
   <nav class="tabbar">
@@ -316,6 +356,25 @@ h2.sec{font-size:19px;font-weight:700;margin:20px 0 10px;}
     <button data-tab="settings"><span class="ti">👤</span>我的</button>
   </nav>
 </div>
+
+<div class="sheet-mask" id="voiceMask" role="dialog" aria-label="语音录入">
+  <div class="voice-sheet">
+    <div class="voice-status" id="voiceStatus">准备中…</div>
+    <div class="voice-transcript" id="voiceTranscript">
+      <span class="placeholder">点击麦克风开始说话，例如「周五前交房租 3200 元」</span>
+    </div>
+    <div class="wave" id="voiceWave">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+    <div class="voice-actions">
+      <button class="vbtn ghost" id="voiceCancel">取消</button>
+      <button class="vbtn mic" id="voiceMic" aria-label="开始或停止">🎤</button>
+      <button class="vbtn primary" id="voiceDone">完成</button>
+    </div>
+    <div class="voice-hint" id="voiceHint">识别由系统语音服务完成；说完点「完成」会自动分类保存。</div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -350,7 +409,7 @@ function escapeHtml(s){
 }
 function toast(msg){
   var t=$("#toast"); t.textContent=msg; t.classList.add("show");
-  clearTimeout(t._h); t._h=setTimeout(function(){t.classList.remove("show");},2400);
+  clearTimeout(t._h); t._h=setTimeout(function(){t.classList.remove("show");},2600);
 }
 
 function extractAmount(text){
@@ -441,6 +500,19 @@ function sectionTitle(d){
 }
 function timeText(iso){var d=new Date(iso);return pad(d.getHours())+":"+pad(d.getMinutes());}
 function money(v){return "¥"+(v===Math.round(v)?String(Math.round(v)):v.toFixed(2));}
+
+function saveText(text, forceTodo){
+  text=(text||"").trim();
+  if(!text) return false;
+  var r=classify(text,!!forceTodo);
+  entries.unshift({
+    id:uid(), createdAt:new Date().toISOString(), text:text,
+    cat:r.cat, isTodo:r.isTodo, done:false, amount:r.amount
+  });
+  save();
+  renderHome(); renderOrganize(); renderSummary();
+  return true;
+}
 
 function rowHtml(e){
   var c=CATS[e.cat]||CATS.life;
@@ -555,7 +627,7 @@ function renderSettings(){
   });
 }
 function bindSettings(){
-  $("#dailyOn").addEventListener("change",function(){settings.dailyOn=this.checked;saveSettings();scheduleCheck(true);});
+  $("#dailyOn").addEventListener("change",function(){settings.dailyOn=this.checked;saveSettings();scheduleCheck();});
   $("#weeklyOn").addEventListener("change",function(){settings.weeklyOn=this.checked;saveSettings();});
   $("#monthlyOn").addEventListener("change",function(){settings.monthlyOn=this.checked;saveSettings();});
   $("#dailyTime").addEventListener("change",function(){settings.dailyTime=this.value;saveSettings();});
@@ -657,6 +729,130 @@ function scheduleCheck(){
   setFired(fired);
 }
 
+var Voice=(function(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  var rec=null, want=false, restartTimer=null;
+  var finalText="", interim="";
+  var mask, statusEl, box, wave, micBtn, hintEl;
+
+  function setStatus(t){ if(statusEl) statusEl.textContent=t; }
+  function setListening(on){
+    if(wave) wave.classList.toggle("listening",on);
+    if(micBtn){ micBtn.classList.toggle("stop",on); micBtn.textContent=on?"⏹":"🎤"; }
+  }
+  function render(){
+    if(!box) return;
+    if(finalText||interim){
+      box.innerHTML=escapeHtml(finalText)+
+        (interim?'<span class="interim">'+escapeHtml(interim)+"</span>":"");
+    }else{
+      box.innerHTML='<span class="placeholder">'+
+        (SR?"聆听中…":"当前环境不支持网页语音识别")+"</span>";
+    }
+  }
+  function ensureRec(){
+    if(rec||!SR) return;
+    rec=new SR();
+    rec.lang="zh-CN";
+    rec.continuous=true;
+    rec.interimResults=true;
+    rec.maxAlternatives=1;
+
+    rec.onstart=function(){ setListening(true); setStatus("正在聆听，请说话…"); };
+    rec.onresult=function(ev){
+      interim="";
+      for(var i=ev.resultIndex;i<ev.results.length;i++){
+        var transcript=ev.results[i][0].transcript;
+        if(ev.results[i].isFinal) finalText+=transcript;
+        else interim+=transcript;
+      }
+      render();
+    };
+    rec.onerror=function(ev){
+      var code=(ev&&ev.error)||"";
+      want=false; setListening(false);
+      if(code==="not-allowed"||code==="service-not-allowed"){
+        var standalone=(window.navigator.standalone===true)||
+          (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches);
+        if(standalone){
+          setStatus("主屏幕模式下语音可能受限");
+          if(hintEl) hintEl.textContent="请用 Safari 打开本页使用语音；也可以点键盘上的麦克风图标直接听写。";
+        }else{
+          setStatus("麦克风权限未开启");
+          if(hintEl) hintEl.textContent="可在 Safari 地址栏的网站设置中允许麦克风，或直接用键盘听写。";
+        }
+      }else if(code==="no-speech"){
+        setStatus("没有听到声音，点麦克风再试一次。");
+      }else if(code==="network"){
+        setStatus("语音服务网络异常，可改用键盘上的麦克风听写。");
+      }else if(code==="aborted"){
+      }else{
+        setStatus("语音识别暂不可用（"+code+"），可改用键盘听写。");
+      }
+    };
+    rec.onend=function(){
+      setListening(false);
+      if(want){
+        clearTimeout(restartTimer);
+        restartTimer=setTimeout(function(){ try{rec.start();}catch(e){} },260);
+      }
+    };
+  }
+  function start(){
+    if(!SR){ render(); return; }
+    ensureRec();
+    want=true;
+    clearTimeout(restartTimer);
+    try{ rec.start(); }catch(e){}
+  }
+  function stop(){
+    want=false;
+    clearTimeout(restartTimer);
+    try{ rec.stop(); }catch(e){}
+    setListening(false);
+    setStatus("已停止，可继续说或点「完成」保存。");
+  }
+  function close(){
+    want=false;
+    clearTimeout(restartTimer);
+    try{ if(rec) rec.abort(); }catch(e){}
+    mask.classList.remove("show");
+  }
+  function open(){
+    mask.classList.add("show");
+    finalText=""; interim="";
+    if(hintEl) hintEl.textContent="识别由系统语音服务完成；说完点「完成」会自动分类保存。";
+    if(SR){ start(); }
+    else{
+      setStatus("此浏览器不支持网页语音识别");
+      if(wave) wave.classList.remove("listening");
+      if(micBtn) micBtn.style.display="none";
+      if(hintEl) hintEl.textContent="iPhone 可直接用系统键盘上的麦克风听写，效果相同；也可改用 Safari 打开本页。";
+      render();
+    }
+  }
+  function done(){
+    var text=(finalText+interim).replace(/\s+/g," ").trim();
+    close();
+    if(!text){ toast("没有识别到内容"); return; }
+    if(saveText(text)){
+      toast("已记录："+(text.length>16?text.slice(0,16)+"…":text));
+    }
+  }
+  function init(){
+    mask=$("#voiceMask"); statusEl=$("#voiceStatus"); box=$("#voiceTranscript");
+    wave=$("#voiceWave"); micBtn=$("#voiceMic"); hintEl=$("#voiceHint");
+    $("#voiceBtn").addEventListener("click",open);
+    $("#voiceCancel").addEventListener("click",close);
+    $("#voiceDone").addEventListener("click",done);
+    micBtn.addEventListener("click",function(){
+      if(!SR) return;
+      if(want) stop(); else start();
+    });
+  }
+  return {init:init};
+})();
+
 function switchTab(tab){
   ui.tab=tab;
   $$(".page").forEach(function(p){p.classList.remove("active");});
@@ -697,22 +893,19 @@ document.addEventListener("click",function(ev){
   if(soon){toast(soon.dataset.soon);}
 });
 
-function submit(forceTodo){
-  var ta=$("#draft"), text=ta.value;
-  if(!text.trim()){ta.focus();return;}
-  var r=classify(text,forceTodo);
-  entries.unshift({id:uid(),createdAt:new Date().toISOString(),text:text.trim(),
-    cat:r.cat,isTodo:r.isTodo,done:false,amount:r.amount});
-  save(); ta.value=""; ta.style.height="auto";
-  renderHome(); renderOrganize(); renderSummary();
-}
-$("#addBtn").addEventListener("click",function(){submit(false);});
+$("#addBtn").addEventListener("click",function(){
+  var ta=$("#draft");
+  if(saveText(ta.value)){ ta.value=""; ta.style.height="auto"; }
+  else ta.focus();
+});
 $("#quickTodo").addEventListener("click",function(){
-  if($("#draft").value.trim()) submit(true); else $("#draft").focus();
+  var ta=$("#draft");
+  if(ta.value.trim()){ if(saveText(ta.value,true)){ta.value="";ta.style.height="auto";} }
+  else ta.focus();
 });
 $("#focusText").addEventListener("click",function(){$("#draft").focus();});
 $("#draft").addEventListener("keydown",function(e){
-  if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();submit(false);}
+  if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();$("#addBtn").click();}
 });
 $("#draft").addEventListener("input",function(){
   this.style.height="auto"; this.style.height=Math.min(this.scrollHeight,110)+"px";
@@ -722,6 +915,7 @@ $("#searchInput").addEventListener("input",function(){ui.query=this.value;render
 renderChips();
 renderAll();
 bindSettings();
+Voice.init();
 scheduleCheck();
 setInterval(scheduleCheck,30000);
 
