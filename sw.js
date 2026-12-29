@@ -1,5 +1,5 @@
 /* 碎记 PWA 离线缓存：首次访问后可离线打开 */
-var CACHE = "suiji-pwa-v2";
+var CACHE = "suiji-pwa-v3";
 var ASSETS = [
   "./",
   "./index.html",
